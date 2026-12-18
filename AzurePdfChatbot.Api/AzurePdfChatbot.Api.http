@@ -1,0 +1,11 @@
+@AzurePdfChatbot.Api_HostAddress = http://localhost:5193
+
+GET {{AzurePdfChatbot.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{AzurePdfChatbot.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

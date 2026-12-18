@@ -1,0 +1,24 @@
+# .NET build files
+**/bin/
+**/obj/
+**/publish/
+
+# React dependencies and build output
+**/node_modules/
+**/dist/
+
+# Local secrets and environment files
+**/secrets.json
+**/.env
+**/.env.*
+!**/.env.example
+
+# Deployment archives
+**/azure-chat-deploy.zip
+
+# IDE files
+.vs/
+.vscode/
+
+# Logs
+*.log
