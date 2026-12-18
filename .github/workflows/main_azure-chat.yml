@@ -1,55 +1,96 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
 
-name: Build and deploy ASP.Net Core app to Azure Web App - Azure-chat
+# Build React frontend and .NET backend, then deploy to Azure App Service
+
+name: Build and deploy Azure PDF Chatbot
 
 on:
   push:
     branches:
-      - 'main'
+      - main
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
+
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      # Download source code from GitHub
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up .NET Core
+      # Install Node.js for React
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      # Install React dependencies
+      - name: Install React dependencies
+        working-directory: client
+        run: npm ci
+
+      # Build React production files
+      - name: Build React frontend
+        working-directory: client
+        run: npm run build
+
+      # Copy React files into ASP.NET Core wwwroot
+      - name: Copy React build to .NET wwwroot
+        shell: pwsh
+        run: |
+          $wwwroot = "AzurePdfChatbot.Api/wwwroot"
+
+          if (Test-Path $wwwroot) {
+            Remove-Item $wwwroot -Recurse -Force
+          }
+
+          New-Item -ItemType Directory -Path $wwwroot -Force | Out-Null
+
+          Copy-Item "client/dist/*" $wwwroot -Recurse -Force
+
+      # Install .NET 11 SDK
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.x'
 
-      - name: Build with dotnet
-        run: dotnet build --configuration Release
+      # Restore and build .NET backend
+      - name: Build .NET backend
+        run: dotnet build AzurePdfChatbot.Api/AzurePdfChatbot.Api.csproj --configuration Release
 
-      - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+      # Publish backend with React files included
+      - name: Publish .NET application
+        run: dotnet publish AzurePdfChatbot.Api/AzurePdfChatbot.Api.csproj --configuration Release --output ./publish
 
-      - name: Upload artifact for deployment job
+      # Upload published application
+      - name: Upload deployment artifact
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          name: azure-chat-app
+          path: ./publish
 
   deploy:
     runs-on: windows-latest
     needs: build
-    
+
     steps:
-      - name: Download artifact from build job
+      # Download published application
+      - name: Download deployment artifact
         uses: actions/download-artifact@v4
         with:
-          name: .net-app
-      
-      - name: Deploy to Azure Web App
-        id: deploy-to-webapp
+          name: azure-chat-app
+          path: ./publish
+
+      # Deploy to Azure App Service
+      - name: Deploy to Azure
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'Azure-chat'
+          app-name: 'azure-chat'
           slot-name: 'Production'
-          package: .
+          package: ./publish
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_D1C8EF83DF4C42C1B67F963A5012EEE7 }}
